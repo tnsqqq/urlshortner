@@ -77,6 +77,22 @@ function saveShortId(shortId) {
   }
 }
 
+function removeSavedShortId(shortId) {
+  try {
+    const storedIds = JSON.parse(window.localStorage.getItem(savedLinksKey) || '[]');
+    if (!Array.isArray(storedIds)) {
+      return;
+    }
+
+    const remainingIds = storedIds.filter(
+      (savedId) => isValidShortId(savedId) && savedId !== shortId
+    );
+    window.localStorage.setItem(savedLinksKey, JSON.stringify(remainingIds));
+  } catch (error) {
+    console.error('Unable to remove deleted link from localStorage:', error);
+  }
+}
+
 async function loadUrls({ showLoading = false } = {}) {
   if (urlRefreshInProgress) {
     refreshQueued = true;
@@ -129,6 +145,9 @@ async function loadUrls({ showLoading = false } = {}) {
                 <a class="url-link" href="${shortLink}" target="_blank" rel="noreferrer">${shortLink}</a>
                 <a class="url-link secondary" href="${item.redirectURL}" target="_blank" rel="noreferrer">${item.redirectURL}</a>
               </div>
+              <div class="url-item-actions">
+                <button class="delete-button" type="button" data-short-id="${item.shortId}" aria-label="Delete short link">Delete</button>
+              </div>
             </div>
           `;
         }
@@ -151,6 +170,39 @@ async function loadUrls({ showLoading = false } = {}) {
     }
   }
 }
+
+urlList.addEventListener('click', async (event) => {
+  const deleteButton = event.target.closest('.delete-button');
+  if (!deleteButton) {
+    return;
+  }
+
+  const { shortId } = deleteButton.dataset;
+  const shortLink = getShortUrl(shortId);
+  if (!window.confirm(`Permanently delete ${shortLink}? It will stop working for everyone.`)) {
+    return;
+  }
+
+  deleteButton.disabled = true;
+  try {
+    const response = await fetch(`/url/${encodeURIComponent(shortId)}`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Unable to delete short link');
+    }
+
+    removeSavedShortId(shortId);
+    setMessage('Short link deleted. It no longer works for anyone.', 'success');
+    await loadUrls({ showLoading: true });
+  } catch (error) {
+    console.error('Unable to delete short link:', error);
+    setMessage(error.message || 'Unable to delete short link. Please try again.', 'error');
+    deleteButton.disabled = false;
+  }
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

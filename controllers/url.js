@@ -1,5 +1,12 @@
 const { withPostgres } = require('../connect');
-const { createShortUrl, getUrlAnalytics, isValidUrl, listShortUrls } = require('../lib/url-service');
+const {
+  createShortUrl,
+  deleteShortUrl,
+  getUrlAnalytics,
+  isValidShortId,
+  isValidUrl,
+  listShortUrls,
+} = require('../lib/url-service');
 
 async function handleGenerateNewShortURL(req, res) {
   const originalUrl = String(req.body?.url || '').trim();
@@ -38,6 +45,26 @@ async function handleListUrls(req, res) {
   }
 }
 
+async function handleDeleteUrl(req, res) {
+  const { shortId } = req.params;
+  if (!isValidShortId(shortId)) {
+    return res.status(400).json({ error: 'Invalid short URL ID' });
+  }
+
+  try {
+    const deletedShortId = await withPostgres(process.env, (db) =>
+      deleteShortUrl(db, shortId)
+    );
+    if (!deletedShortId) {
+      return res.status(404).json({ error: 'Short URL not found' });
+    }
+    return res.json({ deleted: true });
+  } catch (error) {
+    console.error('Unable to delete short URL:', error);
+    return res.status(500).json({ error: 'Unable to delete short URL' });
+  }
+}
+
 async function handleGetAnalytics(req, res) {
   const shortId = req.params.shortId;
   try {
@@ -54,6 +81,7 @@ async function handleGetAnalytics(req, res) {
 
 module.exports = {
   handleGenerateNewShortURL,
+  handleDeleteUrl,
   handleGetAnalytics,
   handleListUrls,
 };

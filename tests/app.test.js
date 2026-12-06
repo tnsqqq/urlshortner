@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   createShortUrl,
+  deleteShortUrl,
   getUrlAnalytics,
   isValidShortId,
   isValidUrl,
@@ -30,9 +31,13 @@ test('createApp exposes URL validation without requiring a database', async () =
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url: 'not a URL' }),
   });
+  const deleteRes = await fetch(`http://127.0.0.1:${port}/url/invalid`, {
+    method: 'DELETE',
+  });
 
   await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   assert.equal(createRes.status, 400);
+  assert.equal(deleteRes.status, 400);
 });
 
 test('validates absolute URLs', () => {
@@ -126,6 +131,21 @@ test('tracks a redirect and returns null for an unknown short ID', async () => {
   assert.equal(await trackRedirect(db, 'short123'), 'https://example.com');
   assert.equal(
     await trackRedirect({ query: async () => ({ rows: [] }) }, 'unknown'),
+    null
+  );
+});
+
+test('deletes a short URL and returns null when it does not exist', async () => {
+  const db = {
+    async query(sql, values) {
+      assert.match(sql, /DELETE FROM short_urls/);
+      assert.deepEqual(values, ['short123']);
+      return { rows: [{ short_id: 'short123' }] };
+    },
+  };
+  assert.equal(await deleteShortUrl(db, 'short123'), 'short123');
+  assert.equal(
+    await deleteShortUrl({ query: async () => ({ rows: [] }) }, 'unknown00'),
     null
   );
 });

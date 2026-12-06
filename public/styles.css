@@ -10,6 +10,7 @@
   --positive-deep: #054d28;
   --negative-darkest: #a7000d;
   --negative-bg: #320707;
+  --delete-hover: rgba(167, 0, 13, 0.08);
   --canvas-hover: #dce1d8;
   --border: rgba(14, 15, 12, 0.06);
   --footer-background: var(--ink);
@@ -25,8 +26,10 @@
   --mute: #a1a79d;
   --canvas: #171a16;
   --canvas-soft: #242a22;
+  --primary-pale: #263a20;
   --positive-deep: #b5e69e;
   --negative-darkest: #ff8b93;
+  --delete-hover: rgba(255, 139, 147, 0.14);
   --canvas-hover: #343c31;
   --border: rgba(255, 255, 255, 0.1);
   --footer-background: #0c0e0b;
@@ -397,6 +400,36 @@ input:focus {
   flex: 1;
 }
 
+.url-item-actions {
+  flex: 0 0 auto;
+}
+
+.delete-button {
+  min-height: 44px;
+  border: 1px solid var(--negative-darkest);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--negative-darkest);
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: var(--delete-hover);
+}
+
+.delete-button:focus-visible {
+  outline: 3px solid var(--negative-darkest);
+  outline-offset: 2px;
+}
+
+.delete-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .url-link {
   display: block;
   max-width: 720px;
@@ -513,7 +546,7 @@ footer p {
   }
 
   .url-link {
-    max-width: calc(100vw - 180px);
+    max-width: calc(100vw - 280px);
   }
 
   footer {
@@ -530,6 +563,10 @@ footer p {
 
   .url-link {
     max-width: calc(100vw - 72px);
+  }
+
+  .url-item-actions {
+    align-self: flex-end;
   }
 
   .footer-inner {
