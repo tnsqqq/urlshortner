@@ -4,14 +4,42 @@ const message = document.getElementById('message');
 const shortUrlCard = document.getElementById('shortUrlCard');
 const shortUrl = document.getElementById('shortUrl');
 const urlList = document.getElementById('urlList');
-const statusBadge = document.getElementById('statusBadge');
 const refreshBtn = document.getElementById('refreshBtn');
 const copyBtn = document.getElementById('copyBtn');
+const themeToggle = document.getElementById('themeToggle');
 const savedLinksKey = 'shortly.shortIds';
 let urlRefreshInProgress = false;
 let refreshQueued = false;
 let hasLoadedUrlList = false;
 const shortIdsPerRequest = 100;
+let isDarkMode = false;
+
+try {
+  isDarkMode = window.localStorage.getItem('shortly.theme') === 'dark';
+} catch (error) {
+  console.error('Unable to read theme preference from localStorage:', error);
+}
+
+function applyTheme() {
+  const label = isDarkMode ? 'Switch to light mode' : 'Switch to dark mode';
+  document.documentElement.dataset.theme = isDarkMode ? 'dark' : 'light';
+  themeToggle.setAttribute('aria-label', label);
+  themeToggle.setAttribute('title', label);
+  themeToggle.setAttribute('aria-pressed', String(isDarkMode));
+}
+
+applyTheme();
+
+themeToggle.addEventListener('click', () => {
+  isDarkMode = !isDarkMode;
+  applyTheme();
+
+  try {
+    window.localStorage.setItem('shortly.theme', isDarkMode ? 'dark' : 'light');
+  } catch (error) {
+    console.error('Unable to save theme preference to localStorage:', error);
+  }
+});
 
 function isValidShortId(shortId) {
   return /^[0-9A-Za-z]{9}$/.test(shortId);
@@ -24,16 +52,6 @@ function getShortUrl(shortId) {
 function setMessage(text, type = '') {
   message.textContent = text;
   message.className = `message ${type}`.trim();
-}
-
-async function loadHealth() {
-  try {
-    const response = await fetch('/health');
-    const data = await response.json();
-    statusBadge.textContent = response.ok ? 'PostgreSQL mode' : 'Database unavailable';
-  } catch (error) {
-    statusBadge.textContent = 'Database unavailable';
-  }
 }
 
 function getSavedShortIds() {
@@ -173,7 +191,6 @@ form.addEventListener('submit', async (event) => {
 });
 
 refreshBtn.addEventListener('click', async () => {
-  await loadHealth();
   if (await loadUrls({ showLoading: true })) {
     setMessage('Links refreshed', 'success');
   }
@@ -193,7 +210,6 @@ copyBtn.addEventListener('click', async () => {
 });
 
 function refreshDashboard() {
-  loadHealth();
   loadUrls({ showLoading: true });
 }
 
@@ -215,11 +231,4 @@ setInterval(() => {
   }
 }, 15000);
 
-setInterval(() => {
-  if (!document.hidden) {
-    loadHealth();
-  }
-}, 5000);
-
-loadHealth();
 loadUrls({ showLoading: true });
